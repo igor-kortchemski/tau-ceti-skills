@@ -1,0 +1,3 @@
+interface:
+  display_name: "Tau Ceti Contribute"
+  short_description: "Prepare and check a local Lean contribution to Tau Ceti"
