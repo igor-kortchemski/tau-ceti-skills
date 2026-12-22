@@ -1,6 +1,6 @@
 # Tau Ceti Skills
 
-**1.0.0-rc.1** · An independent set of Lean skills for people contributing
+**1.0.0-rc.2** · An independent set of Lean skills for people contributing
 to [Tau Ceti](https://github.com/TauCetiProject/TauCeti) and its
 [roadmap](https://github.com/TauCetiProject/TauCetiRoadmap).
 
@@ -48,6 +48,19 @@ example. Specify the files, permitted checks and network limits. The
 [review workflow](skills/lean-tauceti-review/SKILL.md#check-prototypes-in-isolation)
 explains how to handle untrusted code.
 
+## Check a roadmap
+
+The drafting and review skills each include the same [roadmap checks](skills/lean-tauceti-roadmap/references/roadmap-checks.md).
+Record the current upstream `main` and the proposed revision. Check the
+topic and `core` metadata, inspect parsed dependencies and run the Goals
+checks on a test merge. The examples include a shell block for the upstream
+scripts and a Lean probe for tracing axioms through instances and definitions.
+
+For example, extending a result from positive indices to all natural indices
+adds a proof obligation at zero. Check the changed section and its subitems
+for the required `strengthened` classification even if the Lean prototype
+builds. Leave the classification of an existing PR to its author.
+
 ## Check a code change
 
 The [contribution workflow](skills/lean-tauceti-contribute/SKILL.md) gives
@@ -73,11 +86,14 @@ separate.
 python3 -B -m unittest discover -s tests -v
 ```
 
-The suite uses disposable Git repositories, a Lake stand-in and simulated
-search responses. With a matching Lean toolchain already on disk, also run
+The suite uses disposable Git repositories, stand-ins for Lake and the
+upstream roadmap scripts, and simulated search responses. With a matching
+Lean toolchain already on disk, also run
 `python3 -B tests/smoke_lean.py /path/to/toolchain/bin`. This builds a small
 dependency-free library and checks that a client can use the exported
-theorem and cannot reach its private helper. It exercises Lean and Lake,
+theorem and cannot reach its private helper. It also runs the roadmap axiom
+probe on two synthetic prototypes, with and without Lean's `module` header.
+It exercises Lean and Lake,
 without running the full upstream project or its linters.
 
 See the [release notes](RELEASE_NOTES.md) and [attribution](ATTRIBUTION.md).

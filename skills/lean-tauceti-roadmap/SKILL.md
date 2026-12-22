@@ -18,8 +18,10 @@ the author. To assess another author's roadmap, use `lean-tauceti-review`.
    and [contribution guide](https://github.com/TauCetiProject/TauCetiRoadmap/blob/main/CONTRIBUTING.md)
    at the target revision. Follow the current guidance if it has changed.
    Read the linked roadmap discussion and nearby merged examples where
-   accessible. Record the base commit, toolchain and dependency revisions
-   from the manifest. Work in a local checkout at those pins.
+   accessible. Record the current upstream `main` commit, toolchain and
+   dependency revisions from the manifest. Work in a local checkout at
+   those pins. If only a snapshot is available, identify it and flag its
+   freshness as unverified. Recheck the base and its rules before handoff.
 2. Name the central objects, intended users and theorems each user needs.
    Test the proposed generality against a specific application. For example,
    if a user needs the probability that two fair bits agree, knowing each
@@ -106,11 +108,19 @@ graph across roadmaps to rule out cycles. Split a section when just its
 final assertion depends on a later result.
 
 For a top-level roadmap add `metadata.toml` with a single primary arXiv
-math subject class, for example `topic = "math.NT"`. Sub-roadmaps inherit
-their parent's metadata. When settled, list the import modules in `facades`.
+math subject class. Apply [Filing a roadmap](https://github.com/TauCetiProject/TauCetiRoadmap#filing-a-roadmap)
+to the mathematics itself. Include `core = true` for a core area and omit
+the key elsewhere. For example, a number theory roadmap includes both
+`topic = "math.NT"` and `core = true`. A queueing roadmap can use
+`topic = "math.PR"` and omit `core`. Sub-roadmaps inherit their parent's
+metadata. When settled, list the import modules in `facades`.
 Check ID uniqueness in both `TauCetiRoadmap/` and `Completed/`. Preserve IDs
 through archival and use an explicit `id` to resolve collisions. Leave the
 generated roadmap lists, issue-template menus and root Lean import file alone.
+
+For a revision, [classify changed fingerprints](references/roadmap-checks.md#classify-existing-sections)
+in a new `goals/fingerprint-changes/NAME.toml`. Check the effect of changes to
+conventions and signatures even on sections whose text stayed the same.
 
 ## Prototype and inspect the interfaces
 
@@ -132,10 +142,11 @@ and identify exactly what could not be prototyped.
   an import, unfolding or another item can serve as an example.
 
 Run the relevant checks from the repository root with its pinned dependencies
-available. Replace the illustrative area and module with the actual names.
+available. Use a disposable isolated environment for third-party code, including
+supplier simulations. Keep personal files, credentials, the network and writable
+shared caches out. Replace the illustrative area and module with the actual names.
 
 ```sh
-python3 .github/scripts/check_roadmap_topics.py
 lake build TauCetiRoadmap.MyArea.Suggested
 lake env lean -DautoImplicit=false TauCetiRoadmap/MyArea/Suggested.lean
 lake build
@@ -162,6 +173,11 @@ example : ∀ (n : ℕ) (f : ℕ → ℝ) (c : ℝ),
 
 ## Check the draft
 
+Run both the build and the [Goals workflow](references/roadmap-checks.md#check-the-proposed-merge)
+on the proposed merge with the recorded base. Record the merge, its parents
+and its pins. Mark any checks on the draft alone as provisional and identify
+local edits beyond the candidate commit. Keep the results for the author.
+
 1. **Hypotheses.** Compare assumptions by implication with each source.
    Test missing conditions with witnesses. Explain any extra restriction.
    Require existence for a new predicate and a characterization for a
@@ -173,13 +189,15 @@ example : ∀ (n : ℕ) (f : ℕ → ℝ) (c : ℝ),
    empty sets and low dimensions wherever allowed, including claims in prose.
 4. **Reachability.** Trace each route backwards to existing declarations or
    earlier targets. Reconcile `*Needs:*`, inherited inputs, layers and
-   contracts. An open supplier must be identified in the handoff.
+   contracts. [Inspect the parsed inputs](references/roadmap-checks.md#inspect-the-dependencies)
+   and compare the affected sections with and without open suppliers.
 5. **Agreement.** Compare overview, numbered item and prototype for every
    promised conclusion, including quantifier order, constants and signs.
 6. **Elaboration.** Read the printed binders, coercions, instances and
    grouping of notation. Check for natural-number division and truncated
    subtraction, totalized operations and indices inferred in an unintended
-   type. Trace `#print axioms` for every definition and instance.
+   type. [Trace axioms by module](references/roadmap-checks.md#trace-axioms-by-module)
+   and verify any claimed independent proof with `#print axioms`.
 7. **Sources.** Check locators at the claim and explain any generalization
    beyond the cited result. Mark unavailable material in the handoff.
 8. **Durable prose.** Keep review history, PR numbers and temporary status in

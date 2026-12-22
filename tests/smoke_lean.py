@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""Exercise the gate with an installed Lean toolchain in a throwaway Git project.
+"""Exercise the contribution gate and roadmap probe with an installed Lean toolchain.
 
 Run with a toolchain's actual bin directory, without a version manager shim.
 The synthetic package has no external dependencies or Tau Ceti linters.
@@ -8,9 +8,48 @@ The synthetic package has no external dependencies or Tau Ceti linters.
 from pathlib import Path
 import argparse
 import os
+import re
 import subprocess
 import sys
 import tempfile
+
+
+def check_axioms(root, binaries):
+    skill = Path(__file__).resolve().parents[1] / "skills/lean-tauceti-roadmap"
+    text = (skill / "references/roadmap-checks.md").read_text()
+    probe, = re.findall(r"^```lean\n(.*?)^```$", text, re.MULTILINE | re.DOTALL)
+    sample = """namespace Sample
+def placeholder : Nat := by sorry
+theorem claim : True := by sorry
+example : True := claim
+theorem replay : True := claim
+theorem independent : True := trivial
+class Witness : Prop where
+  ok : True
+instance viaClaim : Witness := ⟨claim⟩
+def _root_.outside : Nat := by sorry
+def computed : Nat := 7
+end Sample
+"""
+    expected = {"Sample.placeholder [sorryAx]", "Sample.claim [sorryAx]",
+                "Sample.replay [sorryAx]", "Sample.independent []",
+                "Sample.viaClaim [sorryAx]", "outside [sorryAx]", "Sample.computed []"}
+    for label, header in (("legacy", ""), ("module", "module\npublic section\n")):
+        project = root / label
+        src = Path("TauCetiRoadmap/MyArea/Suggested.lean")
+        (project / src.parent).mkdir(parents=True)
+        (project / src).write_text(header + sample)
+        (project / "axioms.lean").write_text(probe)
+        for args in (["-o", src.with_suffix(".olean"), src], ["axioms.lean"]):
+            result = subprocess.run(
+                [binaries / "lean", "-DautoImplicit=false", *args], cwd=project, text=True,
+                env=dict(HOME=str(root), LEAN_PATH=str(project), LEAN_NUM_THREADS="2"),
+                capture_output=True, timeout=60,
+            )
+            assert result.returncode == 0, result.stdout + result.stderr
+        missing = expected.difference(result.stdout.splitlines())
+        assert not missing, (missing, result.stdout)
+        print(f"Roadmap axiom probe ({label}) passed")
 
 
 def smoke(root, binaries):
@@ -116,4 +155,5 @@ if __name__ == "__main__":
     if not __debug__:
         parser.error("Run with assertions enabled.")
     with tempfile.TemporaryDirectory() as temporary:
+        check_axioms(Path(temporary), binaries)
         smoke(Path(temporary), binaries)
